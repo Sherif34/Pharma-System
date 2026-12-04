@@ -1,0 +1,57 @@
+name: CSE454 acceptance cases
+on:
+  push:
+    branches: [cse454/sherif-rober-acceptance]
+    paths: ['acceptance-tests/**', '.github/workflows/cse454-acceptance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: catalogue
+            revision: 24a93fe4209eed85f2919436497ed34386caa9b4
+            module: services/catalogue-service/java-tests
+          - service: inventory
+            revision: 24a93fe4209eed85f2919436497ed34386caa9b4
+            module: services/inventory-service/java-tests
+          - service: access-control
+            revision: 57ccf6ed820cf2d62d30e053fc7696bdcd18ebc4
+            module: services/access-control-service/access-control-java
+          - service: operations-reporting
+            revision: 9cee0cd9034c2afa2b7d88c4a34b47092829f92a
+            module: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.revision }}
+          path: implementation
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+      - name: Prepare isolated test module
+        env:
+          SERVICE: ${{ matrix.service }}
+          MODULE: ${{ matrix.module }}
+        run: |
+          mkdir -p runner/src/{test,main}/java
+          cp acceptance-tests/pom.xml runner/
+          cp acceptance-tests/shared/*.java "acceptance-tests/$SERVICE/"*.java runner/src/test/java/
+          if [[ -n "$MODULE" ]]; then
+            cp -r "implementation/$MODULE/src/main/java/." runner/src/main/java/
+          fi
+      - name: Execute approved cases
+        run: mvn --batch-mode --no-transfer-progress --file runner/pom.xml test
+      - name: Save JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.service }}
+          path: runner/target/surefire-reports/TEST-*.xml
+          if-no-files-found: error
