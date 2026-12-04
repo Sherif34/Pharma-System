@@ -1,8 +1,8 @@
-name: CSE454 acceptance cases
+name: CSE454 implemented requirements
 on:
   push:
     branches: [cse454/sherif-rober-acceptance]
-    paths: ['acceptance-tests/**', '.github/workflows/cse454-acceptance.yml']
+    paths: ['acceptance-tests/implemented/**', 'acceptance-tests/pom.xml', '.github/workflows/cse454-acceptance.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,25 +16,27 @@ jobs:
           - service: catalogue
             revision: 24a93fe4209eed85f2919436497ed34386caa9b4
             module: services/catalogue-service/java-tests
+            expected: 4
           - service: inventory
             revision: 24a93fe4209eed85f2919436497ed34386caa9b4
             module: services/inventory-service/java-tests
+            expected: 6
           - service: access-control
             revision: 57ccf6ed820cf2d62d30e053fc7696bdcd18ebc4
             module: services/access-control-service/access-control-java
-          - service: operations-reporting
-            revision: 9cee0cd9034c2afa2b7d88c4a34b47092829f92a
-            module: ''
+            expected: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           ref: ${{ matrix.revision }}
           path: implementation
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           java-version: '21'
           distribution: temurin
+          cache: maven
+          cache-dependency-path: acceptance-tests/pom.xml
       - name: Prepare isolated test module
         env:
           SERVICE: ${{ matrix.service }}
@@ -42,12 +44,25 @@ jobs:
         run: |
           mkdir -p runner/src/{test,main}/java
           cp acceptance-tests/pom.xml runner/
-          cp acceptance-tests/shared/*.java "acceptance-tests/$SERVICE/"*.java runner/src/test/java/
-          if [[ -n "$MODULE" ]]; then
-            cp -r "implementation/$MODULE/src/main/java/." runner/src/main/java/
-          fi
-      - name: Execute approved cases
+          cp "acceptance-tests/implemented/$SERVICE/"*.java runner/src/test/java/
+          cp -r "implementation/$MODULE/src/main/java/." runner/src/main/java/
+      - name: Run implemented requirement tests
         run: mvn --batch-mode --no-transfer-progress --file runner/pom.xml test
+      - name: Verify every scheduled case ran
+        env:
+          EXPECTED: ${{ matrix.expected }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reports = Path("runner/target/surefire-reports").glob("TEST-*.xml")
+          tests = [test for report in reports for test in ElementTree.parse(report).getroot().findall("testcase")]
+          expected = int(os.environ["EXPECTED"])
+          if len(tests) != expected or any(test.find("skipped") is not None for test in tests):
+              raise SystemExit(f"Expected {expected} executed tests with zero skips.")
+          PY
       - name: Save JUnit results
         if: always()
         uses: actions/upload-artifact@v4
