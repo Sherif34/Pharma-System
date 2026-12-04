@@ -25,13 +25,13 @@ class ImplementedAccessControlTest {
         when(repository.getUserRoles(STAFF)).thenReturn(List.of(new Role(ROLE, "STAFF")));
     }
 
-    @Test void RTC11_grantsRoleManagementToPharmacyOwner() {
+    @Test void TC11_grantsRoleManagementToPharmacyOwner() {
         seedOwner();
 
         assertTrue(permissions.hasPermission(OWNER, "MANAGE_ROLES"));
     }
 
-    @Test void RTC12_deniesRoleAssignmentByNonOwner() {
+    @Test void TC12_deniesRoleAssignmentByNonOwner() {
         seedNonOwner();
 
         assertThrows(SecurityException.class, () -> service.assignRoleToUser(STAFF, "S-02", ROLE));
@@ -39,7 +39,7 @@ class ImplementedAccessControlTest {
         verifyNoMoreInteractions(repository);
     }
 
-    @Test void RTC13_deniesRoleLookupByNonOwner() {
+    @Test void TC13_deniesRoleLookupByNonOwner() {
         seedNonOwner();
 
         assertThrows(SecurityException.class, () -> service.getRolesForUser(STAFF, "S-02"));
@@ -47,7 +47,7 @@ class ImplementedAccessControlTest {
         verifyNoMoreInteractions(repository);
     }
 
-    @Test void RTC14_rejectsAssignmentOfUnknownRole() {
+    @Test void TC14_rejectsAssignmentOfUnknownRole() {
         seedOwner();
         when(repository.findUserById(STAFF)).thenReturn(Optional.of(new User(STAFF, "staff-1")));
         when(repository.findRoleById("R-MISSING")).thenReturn(Optional.empty());
@@ -57,7 +57,7 @@ class ImplementedAccessControlTest {
         verify(repository, never()).save(any());
     }
 
-    @Test void RTC15_savesValidStaffRoleAssignment() {
+    @Test void TC15_savesValidStaffRoleAssignment() {
         seedOwner();
         when(repository.findUserById(STAFF)).thenReturn(Optional.of(new User(STAFF, "staff-1")));
         when(repository.findRoleById(ROLE)).thenReturn(Optional.of(new Role(ROLE, "STAFF")));
@@ -68,7 +68,7 @@ class ImplementedAccessControlTest {
         verify(repository).save(expected);
     }
 
-    @Test void RTC16_returnsAssignmentsForSelectedStaff() {
+    @Test void TC16_returnsAssignmentsForSelectedStaff() {
         seedOwner();
         RoleAssignment first = new RoleAssignment(STAFF, ROLE);
         RoleAssignment second = new RoleAssignment("S-02", "R-02");
@@ -79,7 +79,7 @@ class ImplementedAccessControlTest {
         verify(repository, never()).findByUserId("S-02");
     }
 
-    @Test void RTC17_rejectsRoleAssignmentForUnknownStaff() {
+    @Test void TC17_rejectsRoleAssignmentForUnknownStaff() {
         seedOwner();
         when(repository.findUserById("S-MISSING")).thenReturn(Optional.empty());
 
@@ -88,7 +88,7 @@ class ImplementedAccessControlTest {
         verify(repository, never()).save(any());
     }
 
-    @Test void RTC18_deniesUnsupportedPermission() {
+    @Test void TC18_deniesUnsupportedPermission() {
         seedOwner();
 
         assertTrue(permissions.hasPermission(OWNER, "MANAGE_ROLES"));

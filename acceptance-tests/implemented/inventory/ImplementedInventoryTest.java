@@ -27,7 +27,7 @@ class ImplementedInventoryTest {
         when(store.getBatchSnapshot(BATCH)).thenReturn(Optional.of(new Snapshot(SKU, BATCH, 10, 7)));
     }
 
-    @Test void RTC05_rejectsNonpositiveDamageQuantity() {
+    @Test void TC05_rejectsNonpositiveDamageQuantity() {
         allowStockMovement();
 
         assertThrows(IllegalArgumentException.class, () -> service.recordDamage(ACTOR, MOVEMENT, SKU, BATCH, 0));
@@ -35,7 +35,7 @@ class ImplementedInventoryTest {
         verifyNoInteractions(catalogue, store);
     }
 
-    @Test void RTC06_rejectsDamageForUnknownSku() {
+    @Test void TC06_rejectsDamageForUnknownSku() {
         allowStockMovement();
         when(catalogue.skuExists(SKU)).thenReturn(false);
 
@@ -43,7 +43,7 @@ class ImplementedInventoryTest {
         verifyNoInteractions(store);
     }
 
-    @Test void RTC07_rejectsDamageForUnknownBatch() {
+    @Test void TC07_rejectsDamageForUnknownBatch() {
         allowStockMovement();
         when(catalogue.skuExists(SKU)).thenReturn(true);
         when(store.getBatchSnapshot(BATCH)).thenReturn(Optional.empty());
@@ -52,7 +52,7 @@ class ImplementedInventoryTest {
         verify(store, never()).postMovementOnce(any(), anyInt());
     }
 
-    @Test void RTC08_rejectsBatchBelongingToDifferentSku() {
+    @Test void TC08_rejectsBatchBelongingToDifferentSku() {
         allowStockMovement();
         when(catalogue.skuExists(SKU)).thenReturn(true);
         when(store.getBatchSnapshot(BATCH)).thenReturn(Optional.of(new Snapshot("SKU-117", BATCH, 10, 7)));
@@ -61,7 +61,7 @@ class ImplementedInventoryTest {
         verify(store, never()).postMovementOnce(any(), anyInt());
     }
 
-    @Test void RTC09_rejectsDamageExceedingAvailableBatchStock() {
+    @Test void TC09_rejectsDamageExceedingAvailableBatchStock() {
         allowStockMovement();
         seedBatchWithTenUnits();
 
@@ -69,7 +69,7 @@ class ImplementedInventoryTest {
         verify(store, never()).postMovementOnce(any(), anyInt());
     }
 
-    @Test void RTC10_postsDamageAndReturnsUpdatedBatch() {
+    @Test void TC10_postsDamageAndReturnsUpdatedBatch() {
         allowStockMovement();
         seedBatchWithTenUnits();
         Movement expectedMovement = new Movement(MOVEMENT, SKU, BATCH, -4, Reason.DAMAGE);
